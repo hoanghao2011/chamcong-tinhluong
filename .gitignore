@@ -1,0 +1,16 @@
+node_modules/
+out/
+build/
+dist/
+*.log
+.DS_Store
+coverage/
+*.tsbuildinfo
+
+# Du lieu that cua nguoi dung khong duoc commit
+data/
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+backups/
