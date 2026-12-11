@@ -1,6 +1,7 @@
-import { app, BrowserWindow, ipcMain } from 'electron'
+import { app, BrowserWindow, ipcMain, dialog } from 'electron'
 import { join } from 'node:path'
 import { existsSync } from 'node:fs'
+import { autoUpdater } from 'electron-updater'
 import { resolveDataDir, getDbFilePath, getBackupsDir } from './db/paths'
 import { openDatabase, getRawSqlite, checkIntegrity, closeDatabase } from './db/client'
 import { runMigrations, snapshotDbFile } from './db/migrate'
@@ -94,10 +95,49 @@ async function copyBackupToSecondaryIfConfigured(backupFilePath: string): Promis
   }
 }
 
+/**
+ * Kiem tra ban cap nhat moi tren GitHub Releases, tai ngam ve neu co, roi hoi
+ * nguoi dung xac nhan truoc khi khoi dong lai de cai (khong tu cai am tham -
+ * tranh gian doan khi dang nhap lieu dang do). Bo qua hoan toan khi chay o che
+ * do dev (app.isPackaged = false) vi autoUpdater doi hoi ban da dong goi That.
+ */
+function setupAutoUpdater(): void {
+  if (!app.isPackaged) return
+
+  autoUpdater.autoDownload = true
+  autoUpdater.autoInstallOnAppQuit = false
+
+  autoUpdater.on('update-downloaded', () => {
+    dialog
+      .showMessageBox({
+        type: 'info',
+        title: 'Co ban cap nhat moi',
+        message: 'Da tai xong ban cap nhat moi. Khoi dong lai de cai dat ngay bay gio?',
+        buttons: ['Khoi dong lai ngay', 'De sau'],
+        defaultId: 0,
+        cancelId: 1
+      })
+      .then((result) => {
+        if (result.response === 0) {
+          autoUpdater.quitAndInstall()
+        }
+      })
+  })
+
+  autoUpdater.on('error', (err) => {
+    console.error('Loi kiem tra cap nhat:', err)
+  })
+
+  autoUpdater.checkForUpdates().catch((err) => {
+    console.error('Loi kiem tra cap nhat:', err)
+  })
+}
+
 app.whenReady().then(async () => {
   await bootstrapDatabase()
   registerIpcHandlers(ipcMain)
   createWindow()
+  setupAutoUpdater()
 
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) createWindow()

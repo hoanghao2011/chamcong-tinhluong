@@ -20,6 +20,7 @@
     "bcryptjs": "^2.4.3",
     "docxtemplater": "^3.50.0",
     "drizzle-orm": "^0.44.0",
+    "electron-updater": "^6.8.11",
     "exceljs": "^4.4.0",
     "expr-eval": "^2.0.2",
     "pizzip": "^3.1.7",
@@ -69,6 +70,11 @@
       "oneClick": false,
       "allowToChangeInstallationDirectory": true,
       "createDesktopShortcut": true
+    },
+    "publish": {
+      "provider": "github",
+      "owner": "hoanghao2011",
+      "repo": "chamcong-tinhluong"
     }
   },
   "allowScripts": {
