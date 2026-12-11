@@ -55,7 +55,9 @@
     },
     "files": [
       "out/**/*",
-      "resources/**/*"
+      "resources/**/*",
+      "node_modules/**/*",
+      "package.json"
     ],
     "win": {
       "target": [
