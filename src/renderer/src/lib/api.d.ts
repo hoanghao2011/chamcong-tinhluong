@@ -62,6 +62,8 @@ export interface Employee {
   dependents_count: number
   resigned: boolean
   resigned_date?: string | null
+  cu_tru: boolean
+  co_cam_ket_08: boolean
 }
 
 export type EmployeeInput = Partial<Omit<Employee, 'id' | 'employee_code' | 'resigned' | 'resigned_date'>> & {
@@ -99,6 +101,7 @@ export interface AllowanceType {
   is_tax_exempt: boolean
   is_active: boolean
   sort_order: number
+  default_amount: number
 }
 
 export type AllowanceTypeInput = Omit<AllowanceType, 'id' | 'is_active'>
@@ -252,6 +255,86 @@ export interface LockedPayrollRow {
   values: PayrollScope
 }
 
+export interface PayrollSummaryRow {
+  employee_id: string
+  employee_code: string
+  full_name: string
+  tax_code: string | null
+  gender: string | null
+  hired_date: string
+  employment_type_label: string
+  department: string | null
+  luong_thoa_thuan: number
+  luong_chinh: number
+  pc_com: number
+  pc_dong_phuc: number
+  pc_dien_thoai: number
+  pc_di_lai: number
+  luong_cong_viec: number
+  pc_trach_nhiem: number
+  pc_nha_o: number
+  ngay_cong: number
+  luong_cong: number
+  luong_che_do: number
+  gio_lam_them: number
+  luong_lam_them: number
+  hoa_hong: number
+  tong_luong: number
+  bh_dn: number
+  bh_nld: number
+  tam_ung: number
+  tru_khac: number
+  cach_tinh_thue: string | null
+  giam_tru: number
+  tn_chiu_thue: number
+  tn_tinh_thue: number
+  thue_tncn: number
+  thuc_nhan: number
+}
+
+export interface PayrollSummaryTotals {
+  luong_thoa_thuan: number
+  luong_chinh: number
+  pc_com: number
+  pc_dong_phuc: number
+  pc_dien_thoai: number
+  pc_di_lai: number
+  luong_cong_viec: number
+  pc_trach_nhiem: number
+  pc_nha_o: number
+  luong_cong: number
+  luong_che_do: number
+  luong_lam_them: number
+  hoa_hong: number
+  tong_luong: number
+  bh_dn: number
+  bh_nld: number
+  tam_ung: number
+  tru_khac: number
+  giam_tru: number
+  tn_chiu_thue: number
+  tn_tinh_thue: number
+  thue_tncn: number
+  thuc_nhan: number
+}
+
+export interface PayrollSummarySheet {
+  year: number
+  month: number
+  isLocked: boolean
+  companyName: string
+  rows: PayrollSummaryRow[]
+  totals: PayrollSummaryTotals
+  signature: {
+    noiKy: string
+    nguoiLap: string
+    phongHcns: string
+    ketoanTruong: string
+    tongGiamDoc: string
+    tongGiamDocChucVu: string
+  }
+}
+
 export type ContractType = 'OFFICIAL' | 'PROBATION'
 
 export interface Contract {
@@ -291,6 +374,13 @@ export interface ContractAppendixInput {
   sign_date: string
   effective_from: string
   note?: string
+}
+
+export interface ContractParagraph {
+  text: string
+  bold?: boolean
+  align?: 'left' | 'center' | 'right'
+  sizeHalfPoints?: number
 }
 
 export interface FormulaVersion {
@@ -462,6 +552,96 @@ export interface AuditLogRow {
   created_at: string
 }
 
+export type TaxFormCode = 'TT80' | 'TT89'
+
+export interface QuarterlyIndicators {
+  i15_tong_so_nld: number
+  i16_cu_tru_co_hdld: number
+  i17_tong_da_khau_tru: number
+  i18_cu_tru: number
+  i19_khong_cu_tru: number
+  i20_tong_tnct: number
+  i21_tnct_cu_tru: number
+  i22_tnct_khong_cu_tru: number
+  i23_tnct_phi_bh: number
+  i24_tong_mien: number
+  i25_mien_dau_khi: number
+  i26_mien_khoa_hoc_cn: number
+  i27_mien_chuyen_gia_khoi_nghiep: number
+  i28_mien_khac: number
+  i29_tong_tnct_khau_tru: number
+  i30_tnct_khau_tru_cu_tru: number
+  i31_tnct_khau_tru_khong_cu_tru: number
+  i32_tntt: number
+  i33_tntt_cu_tru: number
+  i34_tntt_khong_cu_tru: number
+  i35_thue_phai_khau_tru: number
+  i36_tong_mien_thue: number
+  i37_mien_thue_nhan_luc_so: number
+  i38_mien_thue_nhan_luc_so_thuc_te: number
+  i39_mien_thue_khac_1: number
+  i40_mien_thue_khac_1_thuc_te: number
+  i41_mien_thue_khac_2: number
+  i42_tong_da_khau_tru_thue: number
+  i43_da_khau_tru_cu_tru: number
+  i44_da_khau_tru_khong_cu_tru: number
+  i45_da_khau_tru_phi_bh: number
+}
+
+export interface QuarterlyWarning {
+  code: string
+  message: string
+}
+
+export interface QuarterlyDetailRow {
+  employee_id: string
+  employee_code: string
+  full_name: string
+  tax_code: string | null
+  cu_tru: boolean
+  loai_hd: string | null
+  cach_tinh_thue: string | null
+  tong_thu_nhap: number
+  khoan_khong_tinh_tnct: number
+  tnct: number
+  bh_nld: number
+  giam_tru: number
+  tntt: number
+  thue_da_khau_tru: number
+  by_month: Record<number, { tong_thu_nhap: number; thue_da_khau_tru: number }>
+  has_tax_code: boolean
+  khauTru10AllBelowThreshold: boolean
+}
+
+export interface QuarterlyTaxResult {
+  year: number
+  quarter: number
+  months: number[]
+  formCode: TaxFormCode
+  lockedMonths: number[]
+  unlockedMonths: number[]
+  indicators: QuarterlyIndicators
+  details: QuarterlyDetailRow[]
+  warnings: QuarterlyWarning[]
+}
+
+export interface SavedTaxReturn {
+  id: string
+  year: number
+  quarter: number
+  formCode: TaxFormCode
+  lanKhai: number
+  indicators: QuarterlyIndicators
+  ngayNop: string
+  createdAt: string
+}
+
+export interface IndicatorDiff {
+  key: string
+  savedValue: number
+  currentValue: number
+}
+
 export interface AppApi {
   app: {
     getStatus: () => Promise<{ dbCorrupted: boolean }>
@@ -497,6 +677,13 @@ export interface AppApi {
   employeeAllowances: {
     list: (employeeId: string) => Promise<EmployeeAllowanceRow[]>
     set: (employeeId: string, input: EmployeeAllowanceInput) => Promise<SetAllowanceResult>
+    update: (id: string, input: EmployeeAllowanceInput) => Promise<SetAllowanceResult>
+    applyAgreedSalarySplit: (
+      employeeId: string,
+      agreedSalary: number,
+      baseSalary: number,
+      effectiveFrom: string
+    ) => Promise<{ ok: boolean; error?: string }>
     delete: (id: string) => Promise<{ ok: boolean; error?: string }>
   }
   allowanceTypes: {
@@ -539,6 +726,14 @@ export interface AppApi {
       year: number,
       month: number
     ) => Promise<{ ok: boolean; canceled?: boolean; error?: string; filePath?: string; count?: number }>
+    getSummarySheet: (
+      year: number,
+      month: number
+    ) => Promise<{ ok: boolean; error?: string; result?: PayrollSummarySheet }>
+    exportSummaryExcel: (
+      year: number,
+      month: number
+    ) => Promise<{ ok: boolean; canceled?: boolean; error?: string; filePath?: string }>
   }
   contracts: {
     listByEmployee: (employeeId: string) => Promise<Contract[]>
@@ -556,6 +751,16 @@ export interface AppApi {
     ) => Promise<{ ok: boolean; id?: string; error?: string }>
     updateAppendix: (id: string, input: Partial<ContractAppendixInput>) => Promise<{ ok: boolean; error?: string }>
     deleteAppendix: (id: string) => Promise<{ ok: boolean; error?: string }>
+    preview: (contractId: string) => Promise<{
+      ok: boolean
+      error?: string
+      paragraphs?: ContractParagraph[]
+      warnings?: string[]
+    }>
+    exportWord: (
+      contractId: string,
+      paragraphs?: ContractParagraph[]
+    ) => Promise<{ ok: boolean; canceled?: boolean; filePath?: string; error?: string }>
   }
   formula: {
     listVersions: () => Promise<FormulaVersion[]>
@@ -619,6 +824,27 @@ export interface AppApi {
   }
   auditLogs: {
     list: (limit?: number) => Promise<AuditLogRow[]>
+  }
+  tax: {
+    getQuarterly: (
+      year: number,
+      quarter: number
+    ) => Promise<{
+      ok: boolean
+      error?: string
+      result?: QuarterlyTaxResult
+      lastReturn?: SavedTaxReturn | null
+      diffs?: IndicatorDiff[]
+    }>
+    saveQuarterlyReturn: (
+      year: number,
+      quarter: number,
+      ngayNop: string
+    ) => Promise<{ ok: boolean; error?: string; saved?: SavedTaxReturn }>
+    exportQuarterlyExcel: (
+      year: number,
+      quarter: number
+    ) => Promise<{ ok: boolean; canceled?: boolean; error?: string; filePath?: string }>
   }
 }
 

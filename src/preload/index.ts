@@ -39,6 +39,19 @@ const api = {
   employeeAllowances: {
     list: (employeeId: string) => ipcRenderer.invoke('employeeAllowances:list', { employeeId }),
     set: (employeeId: string, input: unknown) => ipcRenderer.invoke('employeeAllowances:set', { employeeId, input }),
+    update: (id: string, input: unknown) => ipcRenderer.invoke('employeeAllowances:update', { id, input }),
+    applyAgreedSalarySplit: (
+      employeeId: string,
+      agreedSalary: number,
+      baseSalary: number,
+      effectiveFrom: string
+    ) =>
+      ipcRenderer.invoke('employeeAllowances:applyAgreedSalarySplit', {
+        employeeId,
+        agreedSalary,
+        baseSalary,
+        effectiveFrom
+      }),
     delete: (id: string) => ipcRenderer.invoke('employeeAllowances:delete', { id })
   },
   allowanceTypes: {
@@ -77,7 +90,10 @@ const api = {
     lock: (year: number, month: number, userId?: string) => ipcRenderer.invoke('payroll:lock', { year, month, userId }),
     unlock: (year: number, month: number) => ipcRenderer.invoke('payroll:unlock', { year, month }),
     getLocked: (year: number, month: number) => ipcRenderer.invoke('payroll:getLocked', { year, month }),
-    exportPayslips: (year: number, month: number) => ipcRenderer.invoke('payroll:exportPayslips', { year, month })
+    exportPayslips: (year: number, month: number) => ipcRenderer.invoke('payroll:exportPayslips', { year, month }),
+    getSummarySheet: (year: number, month: number) => ipcRenderer.invoke('payroll:getSummarySheet', { year, month }),
+    exportSummaryExcel: (year: number, month: number) =>
+      ipcRenderer.invoke('payroll:exportSummaryExcel', { year, month })
   },
   contracts: {
     listByEmployee: (employeeId: string) => ipcRenderer.invoke('contracts:listByEmployee', { employeeId }),
@@ -90,7 +106,10 @@ const api = {
     createAppendix: (contractId: string, input: unknown) =>
       ipcRenderer.invoke('contracts:createAppendix', { contractId, input }),
     updateAppendix: (id: string, input: unknown) => ipcRenderer.invoke('contracts:updateAppendix', { id, input }),
-    deleteAppendix: (id: string) => ipcRenderer.invoke('contracts:deleteAppendix', { id })
+    deleteAppendix: (id: string) => ipcRenderer.invoke('contracts:deleteAppendix', { id }),
+    preview: (contractId: string) => ipcRenderer.invoke('contracts:preview', { contractId }),
+    exportWord: (contractId: string, paragraphs?: unknown[]) =>
+      ipcRenderer.invoke('contracts:exportWord', { contractId, paragraphs })
   },
   formula: {
     listVersions: () => ipcRenderer.invoke('formula:listVersions'),
@@ -141,6 +160,13 @@ const api = {
   },
   auditLogs: {
     list: (limit?: number) => ipcRenderer.invoke('auditLogs:list', { limit })
+  },
+  tax: {
+    getQuarterly: (year: number, quarter: number) => ipcRenderer.invoke('tax:getQuarterly', { year, quarter }),
+    saveQuarterlyReturn: (year: number, quarter: number, ngayNop: string) =>
+      ipcRenderer.invoke('tax:saveQuarterlyReturn', { year, quarter, ngayNop }),
+    exportQuarterlyExcel: (year: number, quarter: number) =>
+      ipcRenderer.invoke('tax:exportQuarterlyExcel', { year, quarter })
   }
 }
 

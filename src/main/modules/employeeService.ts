@@ -26,6 +26,8 @@ export interface EmployeeInput {
   participate_insurance?: boolean
   dependents_count?: number
   leave_balance_start_of_year?: number
+  cu_tru?: boolean
+  co_cam_ket_08?: boolean
 }
 
 const CODE_PREFIX = 'NV'

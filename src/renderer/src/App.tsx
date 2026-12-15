@@ -10,6 +10,7 @@ import { OvertimeScreen } from './screens/OvertimeScreen'
 import { AttendanceTimesScreen } from './screens/AttendanceTimesScreen'
 import { PayrollScreen } from './screens/PayrollScreen'
 import { ContractsScreen } from './screens/ContractsScreen'
+import { TaxQuarterlyScreen } from './screens/TaxQuarterlyScreen'
 import { FormulaConfigScreen } from './screens/FormulaConfigScreen'
 import { UsersScreen } from './screens/UsersScreen'
 import { HolidaysScreen } from './screens/HolidaysScreen'
@@ -27,6 +28,7 @@ type HomeTab =
   | 'overtime'
   | 'payroll'
   | 'contracts'
+  | 'taxQuarterly'
   | 'formulaConfig'
   | 'users'
   | 'holidays'
@@ -148,6 +150,7 @@ function AppShell({
         {tab === 'overtime' && <OvertimeScreen />}
         {tab === 'payroll' && <PayrollScreen />}
         {tab === 'contracts' && <ContractsScreen />}
+        {tab === 'taxQuarterly' && <TaxQuarterlyScreen />}
         {tab === 'formulaConfig' && <FormulaConfigScreen />}
         {tab === 'users' && <UsersScreen />}
         {tab === 'holidays' && <HolidaysScreen />}
@@ -169,6 +172,7 @@ const TABS: Array<{ key: HomeTab; label: string; module: string | null }> = [
   { key: 'overtime', label: 'Tăng ca', module: 'advances' },
   { key: 'payroll', label: 'Bảng lương', module: 'payroll' },
   { key: 'contracts', label: 'Hợp đồng lao động', module: 'contract' },
+  { key: 'taxQuarterly', label: 'Tờ khai thuế TNCN (quý)', module: 'tax' },
   { key: 'formulaConfig', label: 'Cấu hình công thức', module: 'formula' },
   { key: 'users', label: 'Người dùng & phân quyền', module: 'settings' },
   { key: 'holidays', label: 'Ngày lễ & nghỉ phép', module: 'settings' },

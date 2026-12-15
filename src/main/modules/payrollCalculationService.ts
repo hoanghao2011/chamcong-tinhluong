@@ -21,6 +21,7 @@ import type { TaxBracket } from '../formula-engine/taxBracket'
 import { getOrCreatePayrollPeriod } from './payrollPeriodService'
 import { listAllowanceTypes } from './allowanceTypeService'
 import { listHolidays } from './holidayService'
+import { getEffectiveContract } from './contractService'
 
 function daysInMonth(year: number, month: number): number {
   return new Date(year, month, 0).getDate()
@@ -80,9 +81,39 @@ function isProbation(employee: Employee, asOfDate: string, ngayThuViec: number):
   return daysWorked < ngayThuViec
 }
 
+export type TaxContractType = 'TV' | 'XDTH' | 'KXDTH' | 'DUOI_3_THANG' | 'KHONG_HD'
+
+export interface TaxContractInfo {
+  loaiHd: TaxContractType
+  hdDuoi3Thang: boolean
+}
+
+/**
+ * Xac dinh loai hop dong dung cho thue TNCN (muc 4.3 "HD duoi 3 thang") dua tren
+ * hop dong THAT dang hieu luc tai ngay chi dinh, khong phai chi dua vao employment_type.
+ * Khong co HD hieu luc nao -> coi nhu "khong ky HDLD" (thuoc dien khau tru 10%).
+ */
+async function determineTaxContractInfo(
+  db: AppDb,
+  employee: Employee,
+  asOfDate: string,
+  laThuViec: boolean
+): Promise<TaxContractInfo> {
+  if (laThuViec) return { loaiHd: 'TV', hdDuoi3Thang: false }
+
+  const contract = await getEffectiveContract(db, employee.id, asOfDate)
+  if (!contract) return { loaiHd: 'KHONG_HD', hdDuoi3Thang: true }
+  if (contract.contract_type === 'PROBATION') return { loaiHd: 'TV', hdDuoi3Thang: false }
+  if (contract.duration_months != null && contract.duration_months < 3) {
+    return { loaiHd: 'DUOI_3_THANG', hdDuoi3Thang: true }
+  }
+  return { loaiHd: contract.end_date ? 'XDTH' : 'KXDTH', hdDuoi3Thang: false }
+}
+
 export interface BuildScopeResult {
   scope: Scope
   warnings: string[]
+  taxInfo: TaxContractInfo
 }
 
 /** Xay dung input scope day du cho 1 nhan vien trong 1 ky luong, tu du lieu da nhap. */
@@ -157,6 +188,8 @@ export async function buildEmployeeScope(
     .get()
 
   const tongMucLuong = Object.values(allowances).reduce((sum, v) => sum + v, 0)
+  const laThuViec = isProbation(employee, toDate, params.NGAY_THU_VIEC ?? 30)
+  const taxInfo = await determineTaxContractInfo(db, employee, toDate, laThuViec)
 
   const scope: Scope = {
     ...params,
@@ -167,7 +200,7 @@ export async function buildEmployeeScope(
     NGAY_CHE_DO: ngayCheDo,
     GIO_LAM_THEM: gioLamThem,
     TONG_MUC_LUONG: tongMucLuong,
-    LA_THU_VIEC: isProbation(employee, toDate, params.NGAY_THU_VIEC ?? 30) ? 1 : 0,
+    LA_THU_VIEC: laThuViec ? 1 : 0,
     THAM_GIA_BH: employee.participate_insurance ? 1 : 0,
     SO_NPT: employee.dependents_count,
     TAM_UNG: advance?.tam_ung ?? 0,
@@ -175,10 +208,13 @@ export async function buildEmployeeScope(
     DOANH_SO: advance?.doanh_so ?? 0,
     PT_HOA_HONG: advance ? Number(advance.pt_hoa_hong) : 0,
     HOA_HONG_CO_DINH: advance?.hoa_hong_co_dinh ?? 0,
-    LUONG_CHINH: allowances.LUONG_CHINH ?? 0
+    LUONG_CHINH: allowances.LUONG_CHINH ?? 0,
+    CU_TRU: employee.cu_tru ? 1 : 0,
+    CO_CAM_KET_08: employee.co_cam_ket_08 ? 1 : 0,
+    HD_DUOI_3_THANG: taxInfo.hdDuoi3Thang ? 1 : 0
   }
 
-  return { scope, warnings }
+  return { scope, warnings, taxInfo }
 }
 
 export interface PayrollItemResult {
@@ -188,6 +224,7 @@ export interface PayrollItemResult {
   values: Scope
   warnings: string[]
   error?: string
+  taxInfo?: TaxContractInfo
 }
 
 export interface CalculatePayrollResult {
@@ -250,7 +287,7 @@ export async function previewPayroll(db: AppDb, year: number, month: number): Pr
 
   const items: PayrollItemResult[] = []
   for (const employee of activeEmployees.sort((a, b) => a.employee_code.localeCompare(b.employee_code))) {
-    const { scope: inputScope, warnings } = await buildEmployeeScope(db, employee, period.id, year, month)
+    const { scope: inputScope, warnings, taxInfo } = await buildEmployeeScope(db, employee, period.id, year, month)
     try {
       const result = evaluatePayroll(componentDefs, inputScope, taxBracketDefs)
       items.push({
@@ -258,7 +295,8 @@ export async function previewPayroll(db: AppDb, year: number, month: number): Pr
         employee_code: employee.employee_code,
         full_name: employee.full_name,
         values: result.values,
-        warnings
+        warnings,
+        taxInfo
       })
     } catch (err) {
       items.push({
@@ -273,6 +311,18 @@ export async function previewPayroll(db: AppDb, year: number, month: number): Pr
   }
 
   return { periodId: period.id, formulaVersionId: activeVersion.id, items }
+}
+
+export type TaxCalculationMethod = 'LUY_TIEN' | 'KHAU_TRU_10' | 'KHONG_CU_TRU_20' | 'CAM_KET_08'
+
+/** Xac dinh cach tinh thue TNCN (muc 3 dac ta thue) tu scope da tinh va thong tin hop dong. */
+function determineTaxCalculationMethod(scope: Scope, taxInfo: TaxContractInfo): TaxCalculationMethod {
+  if (!scope.CU_TRU) return 'KHONG_CU_TRU_20'
+  const thuocDienKhauTru10 = scope.LA_THU_VIEC === 1 || taxInfo.hdDuoi3Thang
+  if (thuocDienKhauTru10) {
+    return scope.CO_CAM_KET_08 ? 'CAM_KET_08' : 'KHAU_TRU_10'
+  }
+  return 'LUY_TIEN'
 }
 
 export interface LockPayrollResult {
@@ -310,10 +360,12 @@ export async function lockPayrollPeriod(db: AppDb, year: number, month: number, 
       .where(and(eq(payrollItems.employee_id, item.employee_id), eq(payrollItems.period_id, preview.periodId)))
       .get()
     const snapshot_json = JSON.stringify(item.values)
+    const loai_hd = item.taxInfo?.loaiHd
+    const cach_tinh_thue = item.taxInfo ? determineTaxCalculationMethod(item.values, item.taxInfo) : undefined
     if (existing) {
       await db
         .update(payrollItems)
-        .set({ snapshot_json, formula_version_id: preview.formulaVersionId })
+        .set({ snapshot_json, formula_version_id: preview.formulaVersionId, loai_hd, cach_tinh_thue })
         .where(eq(payrollItems.id, existing.id))
         .run()
     } else {
@@ -323,7 +375,9 @@ export async function lockPayrollPeriod(db: AppDb, year: number, month: number, 
           period_id: preview.periodId,
           employee_id: item.employee_id,
           snapshot_json,
-          formula_version_id: preview.formulaVersionId
+          formula_version_id: preview.formulaVersionId,
+          loai_hd,
+          cach_tinh_thue
         })
         .run()
     }

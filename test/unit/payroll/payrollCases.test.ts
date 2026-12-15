@@ -55,7 +55,10 @@ function baseScope(overrides: Record<string, number>): Record<string, number> {
     TRU_KHAC: 0,
     DOANH_SO: 0,
     PT_HOA_HONG: 0,
-    HOA_HONG_CO_DINH: 0
+    HOA_HONG_CO_DINH: 0,
+    CU_TRU: 1,
+    CO_CAM_KET_08: 0,
+    HD_DUOI_3_THANG: 0
   }
   return { ...scope, ...defaults, ...overrides }
 }

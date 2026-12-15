@@ -11,6 +11,7 @@ import { saveAttendanceCells } from '@main/modules/attendanceService'
 import { saveAdvances } from '@main/modules/advanceService'
 import { createHoliday } from '@main/modules/holidayService'
 import { previewPayroll, lockPayrollPeriod, unlockPayrollPeriod, getLockedPayroll } from '@main/modules/payrollCalculationService'
+import { createContract } from '@main/modules/contractService'
 import { employeeAllowances, payrollPeriods } from '@main/db/schema'
 
 let workDir: string
@@ -36,6 +37,15 @@ async function setupTestCase1Employee(): Promise<{ id: string; employee_code: st
     employment_type: 'OFFICIAL',
     participate_insurance: true,
     dependents_count: 1
+  })
+
+  // HD chinh thuc khong xac dinh thoi han, dang hieu luc - de khong roi vao dien
+  // khau tru 10% danh cho "khong ky HDLD hoac HDLD duoi 3 thang" (muc 3 dac ta thue).
+  await createContract(db, emp.id, {
+    contract_no: '01',
+    contract_type: 'OFFICIAL',
+    sign_date: '2020-01-01',
+    start_date: '2020-01-01'
   })
 
   // Tong = 20_000_000 (khop dung TONG_MUC_LUONG cua Ca kiem thu 1 trong payrollCases.test.ts);

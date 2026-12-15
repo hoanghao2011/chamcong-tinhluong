@@ -148,7 +148,8 @@ export const allowanceTypes = sqliteTable('allowance_types', {
   include_in_total_salary: integer('include_in_total_salary', { mode: 'boolean' }).notNull().default(true),
   is_tax_exempt: integer('is_tax_exempt', { mode: 'boolean' }).notNull().default(false),
   is_active: integer('is_active', { mode: 'boolean' }).notNull().default(true),
-  sort_order: integer('sort_order').notNull().default(0)
+  sort_order: integer('sort_order').notNull().default(0),
+  default_amount: integer('default_amount').notNull().default(0)
 })
 
 export const attendanceCodes = sqliteTable('attendance_codes', {
@@ -213,6 +214,8 @@ export const employees = sqliteTable('employees', {
   employment_type: text('employment_type', { enum: EMPLOYMENT_TYPES }).notNull().default('AUTO'),
   participate_insurance: integer('participate_insurance', { mode: 'boolean' }).notNull().default(true),
   dependents_count: integer('dependents_count').notNull().default(0),
+  cu_tru: integer('cu_tru', { mode: 'boolean' }).notNull().default(true), // cu tru thue: that, khong cu tru: 20% khong giam tru
+  co_cam_ket_08: integer('co_cam_ket_08', { mode: 'boolean' }).notNull().default(false), // cam ket 08/CK-TNCN: khong khau tru 10%
   leave_balance_start_of_year: integer('leave_balance_start_of_year').notNull().default(0),
   resigned: integer('resigned', { mode: 'boolean' }).notNull().default(false),
   resigned_date: text('resigned_date'),
@@ -344,6 +347,10 @@ export const payrollItems = sqliteTable(
     employee_id: text('employee_id').notNull().references(() => employees.id, { onDelete: 'cascade' }),
     snapshot_json: text('snapshot_json').notNull(), // { [componentCode]: number }
     formula_version_id: text('formula_version_id').notNull().references(() => formulaVersions.id),
+    // Metadata thue TNCN tai thoi diem khoa ky (muc 3 dac ta thue TNCN), khong phai
+    // output cong thuc nen luu rieng thay vi trong snapshot_json.
+    loai_hd: text('loai_hd', { enum: ['TV', 'XDTH', 'KXDTH', 'DUOI_3_THANG', 'KHONG_HD'] }),
+    cach_tinh_thue: text('cach_tinh_thue', { enum: ['LUY_TIEN', 'KHAU_TRU_10', 'KHONG_CU_TRU_20', 'CAM_KET_08'] }),
     created_at: text('created_at').notNull().$defaultFn(() => new Date().toISOString())
   },
   (t) => ({
@@ -383,6 +390,29 @@ export const auditLogs = sqliteTable('audit_logs', {
   new_value_json: text('new_value_json'),
   created_at: text('created_at').notNull().$defaultFn(() => new Date().toISOString())
 })
+
+// ===== Thue TNCN theo quy (muc 4 dac ta thue TNCN) =====
+
+export const TAX_FORM_CODES = ['TT80', 'TT89'] as const
+export type TaxFormCode = (typeof TAX_FORM_CODES)[number]
+
+export const taxReturns = sqliteTable(
+  'tax_returns',
+  {
+    id: id(),
+    year: integer('year').notNull(),
+    quarter: integer('quarter').notNull(),
+    form_code: text('form_code', { enum: TAX_FORM_CODES }).notNull(),
+    lan_khai: integer('lan_khai').notNull().default(0), // 0 = lan dau, >=1 = bo sung lan thu N
+    indicators_json: text('indicators_json').notNull(),
+    ngay_nop: text('ngay_nop').notNull(),
+    created_by: text('created_by').references(() => users.id),
+    created_at: text('created_at').notNull().$defaultFn(() => new Date().toISOString())
+  },
+  (t) => ({
+    uq: unique().on(t.year, t.quarter, t.lan_khai)
+  })
+)
 
 export const schemaVersion = sqliteTable('schema_version', {
   id: id(),

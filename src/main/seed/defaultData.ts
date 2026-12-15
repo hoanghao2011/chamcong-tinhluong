@@ -22,10 +22,42 @@ export const DEFAULT_PARAMETERS: Array<{ code: string; value: string; unit?: str
   { code: 'GT_BAN_THAN', value: '15500000', unit: 'đồng', ghi_chu: 'Giảm trừ bản thân/tháng' },
   { code: 'GT_NPT', value: '6200000', unit: 'đồng', ghi_chu: 'Giảm trừ mỗi người phụ thuộc' },
   { code: 'TV_THUE', value: '10', unit: '%', ghi_chu: '% khấu trừ thuế NV thử việc/HĐ dưới 3 tháng' },
-  { code: 'TV_THUE_MIN', value: '2000000', unit: 'đồng', ghi_chu: 'Mức thu nhập bắt đầu khấu trừ 10%' },
+  { code: 'TV_THUE_MIN', value: '5000000', unit: 'đồng', ghi_chu: 'Mức thu nhập/lần chi trả bắt đầu khấu trừ 10%' },
+  { code: 'THUE_KHONG_CU_TRU_TL', value: '20', unit: '%', ghi_chu: '% thuế TNCN cá nhân không cư trú (không giảm trừ)' },
   { code: 'BUOC_LAM_TRON_OT', value: '0.5', unit: 'giờ', ghi_chu: 'Bước làm tròn xuống giờ làm thêm' },
   { code: 'NGUONG_CONG_8', value: '75', unit: '%', ghi_chu: 'Ngưỡng % giờ chuẩn để tính công "8"' },
-  { code: 'NGUONG_CONG_K12', value: '37.5', unit: '%', ghi_chu: 'Ngưỡng % giờ chuẩn để tính công "K1/2"' }
+  { code: 'NGUONG_CONG_K12', value: '37.5', unit: '%', ghi_chu: 'Ngưỡng % giờ chuẩn để tính công "K1/2"' },
+  { code: 'TRAN_PC_COM', value: '1200000', unit: 'đồng', ghi_chu: 'Mức trần phụ cấp cơm khi tự động chia lương' },
+  {
+    code: 'TRAN_PC_DONG_PHUC',
+    value: '400000',
+    unit: 'đồng',
+    ghi_chu: 'Mức trần phụ cấp đồng phục khi tự động chia lương'
+  },
+  {
+    code: 'TRAN_PC_DIEN_THOAI',
+    value: '300000',
+    unit: 'đồng',
+    ghi_chu: 'Mức trần phụ cấp điện thoại khi tự động chia lương'
+  },
+  {
+    code: 'TRAN_PC_DI_LAI',
+    value: '900000',
+    unit: 'đồng',
+    ghi_chu: 'Mức trần phụ cấp đi lại khi tự động chia lương'
+  },
+  {
+    code: 'TRAN_PC_LUONG_CONG_VIEC',
+    value: '15000000',
+    unit: 'đồng',
+    ghi_chu: 'Mức trần lương công việc khi tự động chia lương'
+  },
+  {
+    code: 'TRAN_PC_TRACH_NHIEM',
+    value: '10000000',
+    unit: 'đồng',
+    ghi_chu: 'Mức trần phụ cấp trách nhiệm khi tự động chia lương'
+  }
 ]
 
 /** Bieu thue luy tien mac dinh (5 bac/thang). tru_nhanh da duoc tinh de dam bao luy tien tung phan dung. */
@@ -288,9 +320,20 @@ export const DEFAULT_PAYROLL_COMPONENTS: Array<{
     round_digits: 0
   },
   {
+    code: 'THUOC_DIEN_KHAU_TRU_10',
+    display_name: 'Thuộc diện khấu trừ 10% (thử việc/HĐ dưới 3 tháng)',
+    formula: 'IF(OR(LA_THU_VIEC, HD_DUOI_3_THANG), 1, 0)',
+    group: 'INTERMEDIATE',
+    sort_order: 14,
+    show_in_payroll_table: false,
+    show_in_payslip: false,
+    round_mode: 'NONE',
+    round_digits: 0
+  },
+  {
     code: 'GIAM_TRU_GC',
     display_name: 'Giảm trừ gia cảnh',
-    formula: 'IF(LA_THU_VIEC, 0, GT_BAN_THAN + SO_NPT * GT_NPT)',
+    formula: 'IF(OR(THUOC_DIEN_KHAU_TRU_10, NOT(CU_TRU)), 0, GT_BAN_THAN + SO_NPT * GT_NPT)',
     group: 'INTERMEDIATE',
     sort_order: 15,
     show_in_payroll_table: false,
@@ -301,7 +344,7 @@ export const DEFAULT_PAYROLL_COMPONENTS: Array<{
   {
     code: 'TN_TINH_THUE',
     display_name: 'Thu nhập tính thuế',
-    formula: 'IF(LA_THU_VIEC, TONG_LUONG, MAX(0, TN_CHIU_THUE - BH_NLD - GIAM_TRU_GC))',
+    formula: 'IF(THUOC_DIEN_KHAU_TRU_10, TONG_LUONG, MAX(0, TN_CHIU_THUE - BH_NLD - GIAM_TRU_GC))',
     group: 'INTERMEDIATE',
     sort_order: 16,
     show_in_payroll_table: true,
@@ -313,7 +356,7 @@ export const DEFAULT_PAYROLL_COMPONENTS: Array<{
     code: 'THUE_TNCN',
     display_name: 'Thuế TNCN',
     formula:
-      'IF(LA_THU_VIEC, IF(TONG_LUONG >= TV_THUE_MIN, ROUND(TONG_LUONG * TV_THUE/100), 0), THUE_LUY_TIEN(TN_TINH_THUE))',
+      'IF(CO_CAM_KET_08, 0, IF(THUOC_DIEN_KHAU_TRU_10, IF(TONG_LUONG >= TV_THUE_MIN, ROUND(TONG_LUONG * TV_THUE/100), 0), IF(NOT(CU_TRU), ROUND(TN_TINH_THUE * THUE_KHONG_CU_TRU_TL/100), THUE_LUY_TIEN(TN_TINH_THUE))))',
     group: 'DEDUCTION',
     sort_order: 17,
     show_in_payroll_table: true,
@@ -350,7 +393,10 @@ export function buildKnownInputNames(allowanceCodes: string[]): Set<string> {
     'TRU_KHAC',
     'DOANH_SO',
     'PT_HOA_HONG',
-    'HOA_HONG_CO_DINH'
+    'HOA_HONG_CO_DINH',
+    'CU_TRU',
+    'CO_CAM_KET_08',
+    'HD_DUOI_3_THANG'
   ]
   const paramCodes = DEFAULT_PARAMETERS.map((p) => p.code)
   return new Set([...base, ...paramCodes, ...allowanceCodes.map((c) => c.toUpperCase())])

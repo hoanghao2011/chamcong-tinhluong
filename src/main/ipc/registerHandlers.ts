@@ -1,6 +1,6 @@
 import type { IpcMain, IpcMainInvokeEvent } from 'electron'
 import { dialog, BrowserWindow, shell } from 'electron'
-import { statSync } from 'node:fs'
+import { statSync, writeFileSync } from 'node:fs'
 import { getDb, closeDatabase, openDatabase, getRawSqlite } from '../db/client'
 import { login, changePassword } from '../auth/authService'
 import { eq } from 'drizzle-orm'
@@ -21,7 +21,9 @@ import {
 import {
   listEmployeeAllowances,
   setEmployeeAllowance,
+  updateEmployeeAllowance,
   deleteEmployeeAllowance,
+  applyAgreedSalarySplit,
   type EmployeeAllowanceInput
 } from '../modules/employeeAllowanceService'
 import {
@@ -74,6 +76,9 @@ import {
   type ContractAppendixInput
 } from '../modules/contractService'
 import { getContractsDir } from '../db/paths'
+import { buildContractDocumentData } from '../modules/contractDocument'
+import { buildContractParagraphs } from '../modules/contractRender'
+import { buildSimpleDocx, type DocxParagraph } from '../modules/simpleDocxBuilder'
 import {
   listFormulaVersions,
   getActiveFormulaVersion,
@@ -115,6 +120,15 @@ import {
 import { setCurrentSession, getCurrentSession } from '../auth/session'
 import { recordAuditLog, listAuditLogs } from '../modules/auditLogService'
 import { getAppSettings, setBackupDirSecondary } from '../modules/appSettingsService'
+import {
+  buildQuarterlyTaxResult,
+  saveTaxReturn,
+  getLastTaxReturn,
+  diffIndicators
+} from '../modules/taxQuarterlyService'
+import { exportQuarterlyTaxToExcel } from '../modules/taxQuarterlyExcel'
+import { buildPayrollSummarySheet } from '../modules/payrollSummarySheet'
+import { exportPayrollSummaryToExcel } from '../modules/payrollSummaryExcel'
 
 /**
  * Dang ky toan bo ipcMain.handle(...) theo namespace "module:action".
@@ -309,6 +323,26 @@ export function registerIpcHandlers(ipcMain: IpcMain): void {
       const check = await requirePermission(db, 'employees', 'edit')
       if (!check.ok) return { ok: false, error: check.error }
       return setEmployeeAllowance(db, args.employeeId, args.input)
+    }
+  )
+
+  ipcMain.handle('employeeAllowances:update', async (_event, args: { id: string; input: EmployeeAllowanceInput }) => {
+    const db = getDb()
+    const check = await requirePermission(db, 'employees', 'edit')
+    if (!check.ok) return { ok: false, error: check.error }
+    return updateEmployeeAllowance(db, args.id, args.input)
+  })
+
+  ipcMain.handle(
+    'employeeAllowances:applyAgreedSalarySplit',
+    async (
+      _event,
+      args: { employeeId: string; agreedSalary: number; baseSalary: number; effectiveFrom: string }
+    ) => {
+      const db = getDb()
+      const check = await requirePermission(db, 'employees', 'edit')
+      if (!check.ok) return { ok: false, error: check.error }
+      return applyAgreedSalarySplit(db, args.employeeId, args.agreedSalary, args.baseSalary, args.effectiveFrom)
     }
   )
 
@@ -594,6 +628,40 @@ export function registerIpcHandlers(ipcMain: IpcMain): void {
     }
   })
 
+  ipcMain.handle('payroll:getSummarySheet', async (_event, args: { year: number; month: number }) => {
+    const db = getDb()
+    const check = await requirePermission(db, 'payroll', 'view')
+    if (!check.ok) return { ok: false, error: check.error }
+    const result = await buildPayrollSummarySheet(db, args.year, args.month)
+    return { ok: true, result }
+  })
+
+  ipcMain.handle('payroll:exportSummaryExcel', async (event, args: { year: number; month: number }) => {
+    const db = getDb()
+    const check = await requirePermission(db, 'payroll', 'view')
+    if (!check.ok) return { ok: false, error: check.error }
+    const data = await buildPayrollSummarySheet(db, args.year, args.month)
+    if (!data.isLocked) {
+      return { ok: false, error: 'Chỉ có thể xuất bảng lương cho kỳ đã khóa.' }
+    }
+    const result = await showSaveDialogFor(event, {
+      title: 'Xuất bảng lương',
+      defaultPath: `bang_luong_${args.year}_${String(args.month).padStart(2, '0')}.xlsx`,
+      filters: [{ name: 'Excel', extensions: ['xlsx'] }]
+    })
+    if (result.canceled || !result.filePath) {
+      return { ok: false, canceled: true }
+    }
+    await exportPayrollSummaryToExcel(data, result.filePath)
+    await recordAuditLog(db, {
+      userId: getCurrentSession()?.userId,
+      action: 'EXPORT',
+      entity: 'payroll_summary',
+      entityId: `${args.year}-${args.month}`
+    })
+    return { ok: true, filePath: result.filePath }
+  })
+
   ipcMain.handle('contracts:listByEmployee', async (_event, args: { employeeId: string }) => {
     const db = getDb()
     const check = await requirePermission(db, 'contract', 'view')
@@ -700,6 +768,112 @@ export function registerIpcHandlers(ipcMain: IpcMain): void {
     await deleteAppendix(db, args.id)
     return { ok: true }
   })
+
+  ipcMain.handle('contracts:preview', async (_event, args: { contractId: string }) => {
+    const db = getDb()
+    const check = await requirePermission(db, 'contract', 'view')
+    if (!check.ok) return { ok: false, error: check.error }
+    try {
+      const data = await buildContractDocumentData(db, args.contractId)
+      const paragraphs = buildContractParagraphs(data)
+      return { ok: true, paragraphs, warnings: data.warnings }
+    } catch (err) {
+      return { ok: false, error: err instanceof Error ? err.message : 'Không tạo được nội dung hợp đồng' }
+    }
+  })
+
+  ipcMain.handle(
+    'contracts:exportWord',
+    async (event, args: { contractId: string; paragraphs?: DocxParagraph[] }) => {
+    const db = getDb()
+    const check = await requirePermission(db, 'contract', 'view')
+    if (!check.ok) return { ok: false, error: check.error }
+    const data = await buildContractDocumentData(db, args.contractId)
+    const result = await showSaveDialogFor(event, {
+      title: 'Xuất hợp đồng ra Word',
+      defaultPath: `${data.isProbation ? 'HDTV' : 'HDLD'}_${data.soHopDongDayDu.replace(/\//g, '_')}.docx`,
+      filters: [{ name: 'Word', extensions: ['docx'] }]
+    })
+    if (result.canceled || !result.filePath) {
+      return { ok: false, canceled: true }
+    }
+    // Dung dung noi dung nguoi dung da sua trong man hinh Xem truoc neu co, thay vi
+    // luon tu dong build lai tu du lieu (muc dich tinh nang "Sua" trong Xem truoc).
+    const paragraphs = args.paragraphs ?? buildContractParagraphs(data)
+    const buffer = buildSimpleDocx(paragraphs)
+    writeFileSync(result.filePath, buffer)
+    await recordAuditLog(db, {
+      userId: getCurrentSession()?.userId,
+      action: 'EXPORT',
+      entity: 'contract',
+      entityId: args.contractId
+    })
+    return { ok: true, filePath: result.filePath }
+    }
+  )
+
+  ipcMain.handle('tax:getQuarterly', async (_event, args: { year: number; quarter: number }) => {
+    const db = getDb()
+    const check = await requirePermission(db, 'tax', 'view')
+    if (!check.ok) return { ok: false, error: check.error }
+    const result = await buildQuarterlyTaxResult(db, args.year, args.quarter)
+    const lastReturn = await getLastTaxReturn(db, args.year, args.quarter)
+    const diffs = lastReturn ? diffIndicators(lastReturn.indicators, result.indicators) : []
+    return { ok: true, result, lastReturn, diffs }
+  })
+
+  ipcMain.handle(
+    'tax:saveQuarterlyReturn',
+    async (_event, args: { year: number; quarter: number; ngayNop: string }) => {
+      const db = getDb()
+      const check = await requirePermission(db, 'tax', 'edit')
+      if (!check.ok) return { ok: false, error: check.error }
+      const result = await buildQuarterlyTaxResult(db, args.year, args.quarter)
+      const saved = await saveTaxReturn(
+        db,
+        args.year,
+        args.quarter,
+        result.formCode,
+        result.indicators,
+        args.ngayNop,
+        getCurrentSession()?.userId
+      )
+      await recordAuditLog(db, {
+        userId: getCurrentSession()?.userId,
+        action: 'CREATE',
+        entity: 'tax_return',
+        entityId: saved.id,
+        newValue: saved
+      })
+      return { ok: true, saved }
+    }
+  )
+
+  ipcMain.handle(
+    'tax:exportQuarterlyExcel',
+    async (event, args: { year: number; quarter: number }) => {
+      const db = getDb()
+      const check = await requirePermission(db, 'tax', 'view')
+      if (!check.ok) return { ok: false, error: check.error }
+      const result = await buildQuarterlyTaxResult(db, args.year, args.quarter)
+      const dialogResult = await showSaveDialogFor(event, {
+        title: 'Xuất tờ khai thuế quý ra Excel',
+        defaultPath: `ToKhai05KK_Q${args.quarter}_${args.year}.xlsx`,
+        filters: [{ name: 'Excel', extensions: ['xlsx'] }]
+      })
+      if (dialogResult.canceled || !dialogResult.filePath) {
+        return { ok: false, canceled: true }
+      }
+      await exportQuarterlyTaxToExcel(db, result, dialogResult.filePath)
+      await recordAuditLog(db, {
+        userId: getCurrentSession()?.userId,
+        action: 'EXPORT',
+        entity: 'tax_return',
+        entityId: `${args.year}-Q${args.quarter}`
+      })
+      return { ok: true, filePath: dialogResult.filePath }
+    }
+  )
 
   ipcMain.handle('formula:listVersions', async () => {
     const db = getDb()
