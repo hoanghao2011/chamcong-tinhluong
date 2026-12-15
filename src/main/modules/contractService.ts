@@ -19,6 +19,13 @@ export async function listContractsByEmployee(db: AppDb, employeeId: string) {
   return db.select().from(contracts).where(eq(contracts.employee_id, employeeId)).orderBy(desc(contracts.start_date)).all()
 }
 
+/** Hop dong (chinh thuc hoac thu viec) dang hieu luc tai 1 ngay, uu tien start_date gan nhat neu co nhieu HD trung. */
+export async function getEffectiveContract(db: AppDb, employeeId: string, asOfDate: string) {
+  const all = await listContractsByEmployee(db, employeeId)
+  const effective = all.filter((c) => c.start_date <= asOfDate && (!c.end_date || c.end_date >= asOfDate))
+  return effective[0] ?? null // da sap xep desc theo start_date tu listContractsByEmployee
+}
+
 export async function getContractById(db: AppDb, id: string) {
   return (await db.select().from(contracts).where(eq(contracts.id, id)).get()) ?? null
 }

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
-import type { Employee, Contract, ContractInput, ContractAppendix, ContractAppendixInput } from '../lib/api'
+import type { Employee, Contract, ContractInput, ContractAppendix, ContractAppendixInput, ContractParagraph } from '../lib/api'
 import { useToast } from '../lib/toast'
+import { NumberInput } from '../components/NumberInput'
 
 const EMPTY_CONTRACT: ContractInput = {
   contract_no: '',
@@ -26,6 +27,12 @@ export function ContractsScreen(): JSX.Element {
   const [contractForm, setContractForm] = useState<ContractInput>(EMPTY_CONTRACT)
   const [showAppendixForm, setShowAppendixForm] = useState(false)
   const [appendixForm, setAppendixForm] = useState<ContractAppendixInput>(EMPTY_APPENDIX)
+  const [previewContractId, setPreviewContractId] = useState<string | null>(null)
+  const [previewParagraphs, setPreviewParagraphs] = useState<ContractParagraph[]>([])
+  const [previewWarnings, setPreviewWarnings] = useState<string[]>([])
+  const [previewLoading, setPreviewLoading] = useState(false)
+  const [previewEditing, setPreviewEditing] = useState(false)
+  const [exportBusy, setExportBusy] = useState(false)
   const toast = useToast()
 
   useEffect(() => {
@@ -94,6 +101,42 @@ export function ContractsScreen(): JSX.Element {
     const result = await window.api.contracts.openFile(contractId)
     if (!result.ok) {
       toast.error(result.error ?? 'Không mở được file')
+    }
+  }
+
+  async function handlePreview(contractId: string): Promise<void> {
+    setPreviewContractId(contractId)
+    setPreviewEditing(false)
+    setPreviewLoading(true)
+    try {
+      const result = await window.api.contracts.preview(contractId)
+      if (!result.ok) {
+        toast.error(result.error ?? 'Không tạo được nội dung hợp đồng')
+        setPreviewContractId(null)
+        return
+      }
+      setPreviewParagraphs(result.paragraphs ?? [])
+      setPreviewWarnings(result.warnings ?? [])
+    } finally {
+      setPreviewLoading(false)
+    }
+  }
+
+  function handleEditParagraph(index: number, text: string): void {
+    setPreviewParagraphs((prev) => prev.map((p, i) => (i === index ? { ...p, text } : p)))
+  }
+
+  async function handleExportWord(contractId: string): Promise<void> {
+    setExportBusy(true)
+    try {
+      const result = await window.api.contracts.exportWord(contractId, previewParagraphs)
+      if (result.ok && result.filePath) {
+        toast.success(`Đã xuất file: ${result.filePath}`)
+      } else if (!result.ok && !result.canceled) {
+        toast.error(result.error ?? 'Xuất Word thất bại')
+      }
+    } finally {
+      setExportBusy(false)
     }
   }
 
@@ -182,6 +225,9 @@ export function ContractsScreen(): JSX.Element {
                   )}
                 </div>
                 <div className="flex gap-3 text-sm">
+                  <button onClick={() => handlePreview(c.id)} className="text-blue-600 hover:underline">
+                    Xem trước
+                  </button>
                   <button onClick={() => handleAttachFile(c.id)} className="text-blue-600 hover:underline">
                     {c.file_path ? 'Đổi file' : 'Đính kèm file'}
                   </button>
@@ -295,14 +341,14 @@ export function ContractsScreen(): JSX.Element {
               </div>
               <div>
                 <label className="mb-1 block text-sm text-gray-700">Thời hạn (tháng, để trống nếu vô thời hạn)</label>
-                <input
-                  type="number"
+                <NumberInput
+                  allowEmpty
                   className="w-full rounded border px-3 py-2"
-                  value={contractForm.duration_months ?? ''}
-                  onChange={(e) =>
+                  value={contractForm.duration_months ?? null}
+                  onChange={(v) =>
                     setContractForm({
                       ...contractForm,
-                      duration_months: e.target.value ? Number(e.target.value) : undefined
+                      duration_months: v ?? undefined
                     })
                   }
                 />
@@ -379,6 +425,90 @@ export function ContractsScreen(): JSX.Element {
                 </button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+
+      {previewContractId && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-6 print:static print:bg-white print:p-0">
+          <div className="flex max-h-full w-full max-w-3xl flex-col rounded-lg bg-white shadow-lg print:max-h-none print:w-auto print:max-w-none print:shadow-none">
+            <div className="flex items-center justify-between border-b p-4 print:hidden">
+              <h2 className="text-lg font-semibold">Xem trước hợp đồng</h2>
+              <div className="flex gap-2">
+                <button
+                  onClick={() => window.print()}
+                  disabled={previewLoading || previewEditing}
+                  className="rounded border px-3 py-2 text-sm hover:bg-gray-50 disabled:opacity-50"
+                >
+                  In
+                </button>
+                <button
+                  onClick={() => setPreviewEditing((v) => !v)}
+                  disabled={previewLoading}
+                  className={`rounded border px-3 py-2 text-sm hover:bg-gray-50 disabled:opacity-50 ${previewEditing ? 'border-blue-600 text-blue-600' : ''}`}
+                >
+                  {previewEditing ? 'Xong' : 'Sửa'}
+                </button>
+                <button
+                  onClick={() => previewContractId && handleExportWord(previewContractId)}
+                  disabled={previewLoading || exportBusy}
+                  className="rounded bg-blue-600 px-3 py-2 text-sm text-white hover:bg-blue-700 disabled:opacity-50"
+                >
+                  {exportBusy ? 'Đang xuất...' : 'Xuất Word'}
+                </button>
+                <button
+                  onClick={() => setPreviewContractId(null)}
+                  className="rounded px-3 py-2 text-sm text-gray-700 hover:bg-gray-100"
+                >
+                  Đóng
+                </button>
+              </div>
+            </div>
+            {previewWarnings.length > 0 && (
+              <div className="mx-4 mt-3 rounded bg-yellow-50 px-3 py-2 text-sm text-yellow-800 print:hidden">
+                Thiếu thông tin: {previewWarnings.join(', ')}
+              </div>
+            )}
+            <div className="overflow-auto p-8 print:overflow-visible">
+              {previewLoading ? (
+                <p className="text-gray-500">Đang tải...</p>
+              ) : previewEditing ? (
+                <div className="space-y-1">
+                  {previewParagraphs.map((para, i) => (
+                    <textarea
+                      key={i}
+                      rows={1}
+                      value={para.text}
+                      ref={(el) => {
+                        if (el) {
+                          el.style.height = 'auto'
+                          el.style.height = `${el.scrollHeight}px`
+                        }
+                      }}
+                      onChange={(e) => {
+                        handleEditParagraph(i, e.target.value)
+                        e.target.style.height = 'auto'
+                        e.target.style.height = `${e.target.scrollHeight}px`
+                      }}
+                      className={`block w-full resize-none overflow-hidden rounded border px-2 py-1 text-sm leading-relaxed focus:border-blue-500 focus:outline-none ${para.bold ? 'font-semibold' : ''}`}
+                      style={{ textAlign: para.align ?? 'left' }}
+                    />
+                  ))}
+                </div>
+              ) : (
+                previewParagraphs.map((para, i) => (
+                  <p
+                    key={i}
+                    className={`whitespace-pre-wrap text-sm leading-relaxed ${para.bold ? 'font-semibold' : ''}`}
+                    style={{
+                      textAlign: para.align ?? 'left'
+                    }}
+                  >
+                    {para.text || ' '}
+                  </p>
+                ))
+              )}
+            </div>
           </div>
         </div>
       )}
