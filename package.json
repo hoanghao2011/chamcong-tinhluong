@@ -1,6 +1,6 @@
 {
   "name": "chamcong-tinhluong",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "description": "Phan mem Cham cong - Tinh luong (desktop, chay offline tren 1 may)",
   "main": "./out/main/index.js",
