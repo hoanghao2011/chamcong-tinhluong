@@ -8,6 +8,7 @@ export interface AllowanceTypeInput {
   include_in_total_salary: boolean
   is_tax_exempt: boolean
   sort_order?: number
+  default_amount?: number
 }
 
 export async function listAllowanceTypes(db: AppDb, includeInactive = false) {

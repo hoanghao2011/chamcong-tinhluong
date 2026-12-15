@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import type { Employee, EmployeeInput, AllowanceType, EmployeeAllowanceRow, EmployeeAllowanceInput } from '../lib/api'
 import { useToast } from '../lib/toast'
+import { NumberInput } from '../components/NumberInput'
 
 const EMPTY_FORM: EmployeeInput = {
   full_name: '',
@@ -55,10 +56,16 @@ export function EmployeesScreen(): JSX.Element {
       dependents_count: emp.dependents_count,
       tax_code: emp.tax_code ?? undefined,
       social_insurance_no: emp.social_insurance_no ?? undefined,
+      bank_account_encrypted: emp.bank_account_encrypted ?? undefined,
       bank_name: emp.bank_name ?? undefined,
       bank_branch: emp.bank_branch ?? undefined,
       permanent_address: emp.permanent_address ?? undefined,
-      contact_address: emp.contact_address ?? undefined
+      contact_address: emp.contact_address ?? undefined,
+      id_card_encrypted: emp.id_card_encrypted ?? undefined,
+      id_card_issue_date: emp.id_card_issue_date ?? undefined,
+      id_card_issue_place: emp.id_card_issue_place ?? undefined,
+      cu_tru: emp.cu_tru,
+      co_cam_ket_08: emp.co_cam_ket_08
     })
     setShowForm(true)
   }
@@ -278,12 +285,11 @@ export function EmployeesScreen(): JSX.Element {
               </div>
               <div>
                 <label className="mb-1 block text-sm text-gray-700">Số người phụ thuộc</label>
-                <input
-                  type="number"
+                <NumberInput
                   min={0}
                   className="w-full rounded border px-3 py-2"
                   value={form.dependents_count ?? 0}
-                  onChange={(e) => setForm({ ...form, dependents_count: Number(e.target.value) })}
+                  onChange={(v) => setForm({ ...form, dependents_count: v ?? 0 })}
                 />
               </div>
               <label className="col-span-2 flex items-center gap-2 text-sm">
@@ -294,6 +300,111 @@ export function EmployeesScreen(): JSX.Element {
                 />
                 Tham gia bảo hiểm xã hội
               </label>
+              <label className="flex items-center gap-2 text-sm">
+                <input
+                  type="checkbox"
+                  checked={form.cu_tru ?? true}
+                  onChange={(e) => setForm({ ...form, cu_tru: e.target.checked })}
+                />
+                Cư trú thuế (bỏ chọn nếu cá nhân không cư trú, thuế 20%)
+              </label>
+              <label className="flex items-center gap-2 text-sm">
+                <input
+                  type="checkbox"
+                  checked={form.co_cam_ket_08 ?? false}
+                  onChange={(e) => setForm({ ...form, co_cam_ket_08: e.target.checked })}
+                />
+                Có cam kết 08/CK-TNCN (không khấu trừ 10%)
+              </label>
+
+              <div className="col-span-2 mt-2 border-t pt-3 text-sm font-medium text-gray-600">
+                Giấy tờ &amp; địa chỉ
+              </div>
+              <div>
+                <label className="mb-1 block text-sm text-gray-700">Số CCCD/CMND</label>
+                <input
+                  className="w-full rounded border px-3 py-2"
+                  value={form.id_card_encrypted ?? ''}
+                  onChange={(e) => setForm({ ...form, id_card_encrypted: e.target.value })}
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-sm text-gray-700">Ngày cấp CCCD</label>
+                <input
+                  type="date"
+                  className="w-full rounded border px-3 py-2"
+                  value={form.id_card_issue_date ?? ''}
+                  onChange={(e) => setForm({ ...form, id_card_issue_date: e.target.value })}
+                />
+              </div>
+              <div className="col-span-2">
+                <label className="mb-1 block text-sm text-gray-700">Nơi cấp CCCD</label>
+                <input
+                  className="w-full rounded border px-3 py-2"
+                  value={form.id_card_issue_place ?? ''}
+                  onChange={(e) => setForm({ ...form, id_card_issue_place: e.target.value })}
+                />
+              </div>
+              <div className="col-span-2">
+                <label className="mb-1 block text-sm text-gray-700">Địa chỉ thường trú</label>
+                <input
+                  className="w-full rounded border px-3 py-2"
+                  value={form.permanent_address ?? ''}
+                  onChange={(e) => setForm({ ...form, permanent_address: e.target.value })}
+                />
+              </div>
+              <div className="col-span-2">
+                <label className="mb-1 block text-sm text-gray-700">Địa chỉ liên hệ</label>
+                <input
+                  className="w-full rounded border px-3 py-2"
+                  value={form.contact_address ?? ''}
+                  onChange={(e) => setForm({ ...form, contact_address: e.target.value })}
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-sm text-gray-700">Mã số thuế</label>
+                <input
+                  className="w-full rounded border px-3 py-2"
+                  value={form.tax_code ?? ''}
+                  onChange={(e) => setForm({ ...form, tax_code: e.target.value })}
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-sm text-gray-700">Số sổ BHXH</label>
+                <input
+                  className="w-full rounded border px-3 py-2"
+                  value={form.social_insurance_no ?? ''}
+                  onChange={(e) => setForm({ ...form, social_insurance_no: e.target.value })}
+                />
+              </div>
+
+              <div className="col-span-2 mt-2 border-t pt-3 text-sm font-medium text-gray-600">
+                Tài khoản ngân hàng
+              </div>
+              <div>
+                <label className="mb-1 block text-sm text-gray-700">Số tài khoản</label>
+                <input
+                  className="w-full rounded border px-3 py-2"
+                  value={form.bank_account_encrypted ?? ''}
+                  onChange={(e) => setForm({ ...form, bank_account_encrypted: e.target.value })}
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-sm text-gray-700">Ngân hàng</label>
+                <input
+                  className="w-full rounded border px-3 py-2"
+                  value={form.bank_name ?? ''}
+                  onChange={(e) => setForm({ ...form, bank_name: e.target.value })}
+                />
+              </div>
+              <div className="col-span-2">
+                <label className="mb-1 block text-sm text-gray-700">Chi nhánh</label>
+                <input
+                  className="w-full rounded border px-3 py-2"
+                  value={form.bank_branch ?? ''}
+                  onChange={(e) => setForm({ ...form, bank_branch: e.target.value })}
+                />
+              </div>
 
               <div className="col-span-2 mt-2 flex justify-end gap-2">
                 <button
@@ -334,7 +445,12 @@ function EmployeeAllowancesModal({ employee, onClose }: { employee: Employee; on
   const [types, setTypes] = useState<AllowanceType[]>([])
   const [loading, setLoading] = useState(true)
   const [showForm, setShowForm] = useState(false)
+  const [editingId, setEditingId] = useState<string | null>(null)
   const [form, setForm] = useState<EmployeeAllowanceInput>(EMPTY_ALLOWANCE_FORM)
+  const [splitBusy, setSplitBusy] = useState(false)
+  const [agreedSalary, setAgreedSalary] = useState(0)
+  const [baseSalary, setBaseSalary] = useState(0)
+  const [splitEffectiveFrom, setSplitEffectiveFrom] = useState(new Date().toISOString().slice(0, 10))
   const toast = useToast()
 
   async function refresh(): Promise<void> {
@@ -357,18 +473,79 @@ function EmployeeAllowancesModal({ employee, onClose }: { employee: Employee; on
   }, [employee.id])
 
   function openForm(): void {
-    setForm({ ...EMPTY_ALLOWANCE_FORM, allowance_type_code: types[0]?.code ?? '' })
+    const firstType = types[0]
+    setEditingId(null)
+    setForm({
+      ...EMPTY_ALLOWANCE_FORM,
+      allowance_type_code: firstType?.code ?? '',
+      amount: firstType?.default_amount ?? 0
+    })
     setShowForm(true)
+  }
+
+  function handleEdit(row: EmployeeAllowanceRow): void {
+    setEditingId(row.id)
+    setForm({
+      allowance_type_code: row.allowance_type_code,
+      amount: row.amount,
+      effective_from: row.effective_from,
+      contract_appendix_id: row.contract_appendix_id ?? undefined
+    })
+    setShowForm(true)
+  }
+
+  function handleAllowanceTypeChange(code: string): void {
+    const type = types.find((t) => t.code === code)
+    setForm({ ...form, allowance_type_code: code, amount: type?.default_amount ?? form.amount })
+  }
+
+  async function handleApplySplit(): Promise<void> {
+    if (agreedSalary <= 0) {
+      toast.error('Vui lòng nhập lương thỏa thuận lớn hơn 0')
+      return
+    }
+    if (baseSalary < 0 || baseSalary > agreedSalary) {
+      toast.error('Lương CB/BHXH không hợp lệ (phải từ 0 đến lương thỏa thuận)')
+      return
+    }
+    const confirmed = window.confirm(
+      `Sẽ tính lại toàn bộ 8 khoản phụ cấp (Lương chính, Cơm, Đồng phục, Điện thoại, Đi lại, Lương công việc, ` +
+        `Trách nhiệm, Nhà ở) theo lương thỏa thuận ${agreedSalary.toLocaleString('vi-VN')}đ, hiệu lực từ ` +
+        `${splitEffectiveFrom}. Các khoản đã sửa tay trước đó (nếu có) cũng sẽ bị ghi đè bằng giá trị tự tính. ` +
+        `Xác nhận tiếp tục?`
+    )
+    if (!confirmed) return
+
+    setSplitBusy(true)
+    try {
+      const result = await window.api.employeeAllowances.applyAgreedSalarySplit(
+        employee.id,
+        agreedSalary,
+        baseSalary,
+        splitEffectiveFrom
+      )
+      if (!result.ok) {
+        toast.error(result.error ?? 'Chia lương thất bại')
+        return
+      }
+      toast.success('Đã chia lương thỏa thuận thành các khoản phụ cấp')
+      await refresh()
+    } finally {
+      setSplitBusy(false)
+    }
   }
 
   async function handleSubmit(e: React.FormEvent): Promise<void> {
     e.preventDefault()
-    const result = await window.api.employeeAllowances.set(employee.id, form)
+    const result = editingId
+      ? await window.api.employeeAllowances.update(editingId, form)
+      : await window.api.employeeAllowances.set(employee.id, form)
     if (!result.ok) {
-      toast.error(result.error ?? 'Lưu thất bại')
+      toast.error(result.error ?? (editingId ? 'Sửa thất bại' : 'Lưu thất bại'))
       return
     }
     setShowForm(false)
+    setEditingId(null)
     await refresh()
   }
 
@@ -388,6 +565,16 @@ function EmployeeAllowancesModal({ employee, onClose }: { employee: Employee; on
     grouped.get(r.allowance_type_code)!.push(r)
   }
 
+  // Tong dang hieu luc: voi moi loai, lay dong co effective_from moi nhat nhung <= hom nay.
+  const today = new Date().toISOString().slice(0, 10)
+  let currentTotal = 0
+  for (const entries of grouped.values()) {
+    const current = entries
+      .filter((r) => r.effective_from <= today)
+      .sort((a, b) => b.effective_from.localeCompare(a.effective_from))[0]
+    if (current) currentTotal += current.amount
+  }
+
   return (
     <div className="fixed inset-0 flex items-center justify-center bg-black/40 p-8">
       <div className="max-h-full w-full max-w-xl overflow-auto rounded-lg bg-white p-6 shadow-lg">
@@ -397,6 +584,55 @@ function EmployeeAllowancesModal({ employee, onClose }: { employee: Employee; on
           </h2>
           <button onClick={openForm} className="rounded bg-blue-600 px-3 py-2 text-sm text-white hover:bg-blue-700">
             Thêm khoản
+          </button>
+        </div>
+
+        {!loading && grouped.size > 0 && (
+          <p className="mt-2 text-sm text-gray-600">
+            Tổng đang hiệu lực: <span className="font-medium">{currentTotal.toLocaleString('vi-VN')}</span> đồng
+          </p>
+        )}
+
+        <div className="mt-4 rounded border bg-blue-50 p-4">
+          <h3 className="font-medium">Tự động chia lương thỏa thuận</h3>
+          <p className="mt-1 text-xs text-gray-600">
+            Nhập lương thỏa thuận (tổng) và lương CB/BHXH, hệ thống tự chia phần còn lại vào Cơm, Đồng phục, Điện
+            thoại, Đi lại, Lương công việc, Trách nhiệm theo mức trần cấu hình ở Tham số; phần dư cuối cùng vào
+            Nhà ở.
+          </p>
+          <div className="mt-3 grid grid-cols-3 gap-3">
+            <div>
+              <label className="mb-1 block text-sm text-gray-700">Lương thỏa thuận</label>
+              <NumberInput
+                className="w-full rounded border px-3 py-2"
+                value={agreedSalary}
+                onChange={(v) => setAgreedSalary(v ?? 0)}
+              />
+            </div>
+            <div>
+              <label className="mb-1 block text-sm text-gray-700">Lương CB/BHXH</label>
+              <NumberInput
+                className="w-full rounded border px-3 py-2"
+                value={baseSalary}
+                onChange={(v) => setBaseSalary(v ?? 0)}
+              />
+            </div>
+            <div>
+              <label className="mb-1 block text-sm text-gray-700">Hiệu lực từ</label>
+              <input
+                type="date"
+                className="w-full rounded border px-3 py-2"
+                value={splitEffectiveFrom}
+                onChange={(e) => setSplitEffectiveFrom(e.target.value)}
+              />
+            </div>
+          </div>
+          <button
+            onClick={handleApplySplit}
+            disabled={splitBusy}
+            className="mt-3 rounded bg-blue-600 px-4 py-2 text-sm text-white hover:bg-blue-700 disabled:opacity-50"
+          >
+            {splitBusy ? 'Đang xử lý...' : 'Tự động chia phụ cấp'}
           </button>
         </div>
 
@@ -425,6 +661,9 @@ function EmployeeAllowancesModal({ employee, onClose }: { employee: Employee; on
                           <td className="py-1">{r.amount.toLocaleString('vi-VN')}</td>
                           <td className="py-1">{r.effective_from}</td>
                           <td className="py-1 text-right">
+                            <button onClick={() => handleEdit(r)} className="mr-3 text-blue-600 hover:underline">
+                              Sửa
+                            </button>
                             <button onClick={() => handleDelete(r.id)} className="text-red-600 hover:underline">
                               Xóa
                             </button>
@@ -440,14 +679,15 @@ function EmployeeAllowancesModal({ employee, onClose }: { employee: Employee; on
 
         {showForm && (
           <div className="mt-4 rounded border bg-gray-50 p-4">
-            <h3 className="font-medium">Thêm khoản phụ cấp</h3>
+            <h3 className="font-medium">{editingId ? 'Sửa khoản phụ cấp' : 'Thêm khoản phụ cấp'}</h3>
             <form onSubmit={handleSubmit} className="mt-3 space-y-3">
               <div>
                 <label className="mb-1 block text-sm text-gray-700">Loại phụ cấp</label>
                 <select
-                  className="w-full rounded border px-3 py-2"
+                  disabled={editingId !== null}
+                  className="w-full rounded border px-3 py-2 disabled:bg-gray-100 disabled:text-gray-500"
                   value={form.allowance_type_code}
-                  onChange={(e) => setForm({ ...form, allowance_type_code: e.target.value })}
+                  onChange={(e) => handleAllowanceTypeChange(e.target.value)}
                 >
                   {types.map((t) => (
                     <option key={t.code} value={t.code}>
@@ -458,11 +698,10 @@ function EmployeeAllowancesModal({ employee, onClose }: { employee: Employee; on
               </div>
               <div>
                 <label className="mb-1 block text-sm text-gray-700">Số tiền</label>
-                <input
-                  type="number"
+                <NumberInput
                   className="w-full rounded border px-3 py-2"
                   value={form.amount}
-                  onChange={(e) => setForm({ ...form, amount: Number(e.target.value) })}
+                  onChange={(v) => setForm({ ...form, amount: v ?? 0 })}
                 />
               </div>
               <div>
@@ -478,13 +717,16 @@ function EmployeeAllowancesModal({ employee, onClose }: { employee: Employee; on
               <div className="flex justify-end gap-2">
                 <button
                   type="button"
-                  onClick={() => setShowForm(false)}
+                  onClick={() => {
+                    setShowForm(false)
+                    setEditingId(null)
+                  }}
                   className="rounded px-4 py-2 text-gray-700 hover:bg-gray-100"
                 >
                   Hủy
                 </button>
                 <button type="submit" className="rounded bg-blue-600 px-4 py-2 text-white hover:bg-blue-700">
-                  Lưu
+                  {editingId ? 'Lưu thay đổi' : 'Lưu'}
                 </button>
               </div>
             </form>

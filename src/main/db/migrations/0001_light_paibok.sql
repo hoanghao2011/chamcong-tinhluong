@@ -1,0 +1,1 @@
+ALTER TABLE `allowance_types` ADD `default_amount` integer DEFAULT 0 NOT NULL;

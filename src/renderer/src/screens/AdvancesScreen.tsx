@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import type { AdvanceListResult, AdvanceUpdate } from '../lib/api'
 import { useToast } from '../lib/toast'
+import { NumberInput } from '../components/NumberInput'
 
 function currentYearMonth(): { year: number; month: number } {
   const now = new Date()
@@ -89,11 +90,10 @@ export function AdvancesScreen(): JSX.Element {
               </option>
             ))}
           </select>
-          <input
-            type="number"
+          <NumberInput
             className="w-24 rounded border px-2 py-1"
             value={year}
-            onChange={(e) => setYearMonth({ year: Number(e.target.value), month })}
+            onChange={(v) => setYearMonth({ year: v ?? year, month })}
           />
           <button
             onClick={handleSave}

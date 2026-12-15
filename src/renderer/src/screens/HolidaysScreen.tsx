@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import type { Holiday, HolidayInput, LeaveRule, LeaveRuleInput } from '../lib/api'
 import { useToast } from '../lib/toast'
+import { NumberInput } from '../components/NumberInput'
 
 const EMPTY_HOLIDAY: HolidayInput = {
   year: new Date().getFullYear(),
@@ -243,33 +244,29 @@ export function HolidaysScreen(): JSX.Element {
             <form onSubmit={handleCreateRule} className="mt-4 space-y-3">
               <div>
                 <label className="mb-1 block text-sm text-gray-700">Từ (tháng làm việc)</label>
-                <input
+                <NumberInput
                   required
-                  type="number"
                   className="w-full rounded border px-3 py-2"
                   value={ruleForm.min_months}
-                  onChange={(e) => setRuleForm({ ...ruleForm, min_months: Number(e.target.value) })}
+                  onChange={(v) => setRuleForm({ ...ruleForm, min_months: v ?? 0 })}
                 />
               </div>
               <div>
                 <label className="mb-1 block text-sm text-gray-700">Đến (tháng, để trống = không giới hạn)</label>
-                <input
-                  type="number"
+                <NumberInput
+                  allowEmpty
                   className="w-full rounded border px-3 py-2"
-                  value={ruleForm.max_months ?? ''}
-                  onChange={(e) =>
-                    setRuleForm({ ...ruleForm, max_months: e.target.value === '' ? null : Number(e.target.value) })
-                  }
+                  value={ruleForm.max_months ?? null}
+                  onChange={(v) => setRuleForm({ ...ruleForm, max_months: v })}
                 />
               </div>
               <div>
                 <label className="mb-1 block text-sm text-gray-700">Số ngày phép/năm</label>
-                <input
+                <NumberInput
                   required
-                  type="number"
                   className="w-full rounded border px-3 py-2"
                   value={ruleForm.leave_days}
-                  onChange={(e) => setRuleForm({ ...ruleForm, leave_days: Number(e.target.value) })}
+                  onChange={(v) => setRuleForm({ ...ruleForm, leave_days: v ?? 0 })}
                 />
               </div>
               <div className="mt-2 flex justify-end gap-2">

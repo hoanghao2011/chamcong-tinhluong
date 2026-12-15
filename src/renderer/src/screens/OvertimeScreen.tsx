@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import type { OvertimeListResult, Employee } from '../lib/api'
 import { useToast } from '../lib/toast'
+import { NumberInput } from '../components/NumberInput'
 
 function currentYearMonth(): { year: number; month: number } {
   const now = new Date()
@@ -86,11 +87,10 @@ export function OvertimeScreen(): JSX.Element {
               </option>
             ))}
           </select>
-          <input
-            type="number"
+          <NumberInput
             className="w-24 rounded border px-2 py-1"
             value={year}
-            onChange={(e) => setYearMonth({ year: Number(e.target.value), month })}
+            onChange={(v) => setYearMonth({ year: v ?? year, month })}
           />
           <button
             onClick={openForm}

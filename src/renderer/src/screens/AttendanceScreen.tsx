@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import type { AttendanceGrid, AttendanceCellUpdate } from '../lib/api'
 import { useToast } from '../lib/toast'
+import { NumberInput } from '../components/NumberInput'
 
 function currentYearMonth(): { year: number; month: number } {
   const now = new Date()
@@ -34,6 +35,13 @@ export function AttendanceScreen(): JSX.Element {
     () => Array.from({ length: grid?.daysInMonth ?? 0 }, (_, i) => String(i + 1)),
     [grid?.daysInMonth]
   )
+
+  const WEEKDAY_LABELS = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7']
+
+  function weekdayOf(day: string): { label: string; isWeekend: boolean } {
+    const dow = new Date(year, month - 1, Number(day)).getDay()
+    return { label: WEEKDAY_LABELS[dow], isWeekend: dow === 0 || dow === 6 }
+  }
 
   function getCellValue(employeeId: string, day: string): string {
     const key = `${employeeId}|${day}`
@@ -109,11 +117,10 @@ export function AttendanceScreen(): JSX.Element {
               </option>
             ))}
           </select>
-          <input
-            type="number"
+          <NumberInput
             className="w-24 rounded border px-2 py-1"
             value={year}
-            onChange={(e) => setYearMonth({ year: Number(e.target.value), month })}
+            onChange={(v) => setYearMonth({ year: v ?? year, month })}
           />
           <button onClick={handleExport} className="rounded border px-3 py-2 text-sm hover:bg-gray-50">
             Xuất Excel
@@ -150,13 +157,27 @@ export function AttendanceScreen(): JSX.Element {
           <table className="border-collapse text-sm">
             <thead>
               <tr className="border-b text-gray-500">
-                <th className="sticky left-0 bg-white py-2 pr-3 text-left">Mã NV</th>
-                <th className="sticky left-16 bg-white py-2 pr-3 text-left">Họ tên</th>
+                <th className="sticky left-0 bg-white py-2 pr-3 text-left" rowSpan={2}>
+                  Mã NV
+                </th>
+                <th className="sticky left-16 bg-white py-2 pr-3 text-left" rowSpan={2}>
+                  Họ tên
+                </th>
                 {dayColumns.map((d) => (
-                  <th key={d} className="w-10 py-2 text-center">
+                  <th key={d} className="w-10 pt-2 text-center">
                     {d}
                   </th>
                 ))}
+              </tr>
+              <tr className="border-b text-gray-400">
+                {dayColumns.map((d) => {
+                  const { label, isWeekend } = weekdayOf(d)
+                  return (
+                    <th key={d} className={`w-10 pb-2 text-center text-[10px] font-normal ${isWeekend ? 'text-red-500' : ''}`}>
+                      {label}
+                    </th>
+                  )
+                })}
               </tr>
             </thead>
             <tbody>
@@ -164,17 +185,20 @@ export function AttendanceScreen(): JSX.Element {
                 <tr key={row.employee_id} className="border-b">
                   <td className="sticky left-0 bg-white py-1 pr-3">{row.employee_code}</td>
                   <td className="sticky left-16 bg-white py-1 pr-3 whitespace-nowrap">{row.full_name}</td>
-                  {dayColumns.map((d) => (
-                    <td key={d} className="p-0.5">
-                      <input
-                        disabled={isLocked}
-                        className="h-8 w-10 rounded border text-center text-xs uppercase disabled:bg-gray-100"
-                        value={getCellValue(row.employee_id, d)}
-                        onChange={(e) => setCellValue(row.employee_id, d, e.target.value)}
-                        maxLength={6}
-                      />
-                    </td>
-                  ))}
+                  {dayColumns.map((d) => {
+                    const { isWeekend } = weekdayOf(d)
+                    return (
+                      <td key={d} className={`p-0.5 ${isWeekend ? 'bg-red-50' : ''}`}>
+                        <input
+                          disabled={isLocked}
+                          className="h-8 w-10 rounded border text-center text-xs uppercase disabled:bg-gray-100"
+                          value={getCellValue(row.employee_id, d)}
+                          onChange={(e) => setCellValue(row.employee_id, d, e.target.value)}
+                          maxLength={6}
+                        />
+                      </td>
+                    )
+                  })}
                 </tr>
               ))}
             </tbody>

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import type { TaxBracketRow, TaxBracketInput } from '../../lib/api'
 import { useToast } from '../../lib/toast'
+import { NumberInput } from '../../components/NumberInput'
 
 export function TaxBracketsTab(): JSX.Element {
   const [brackets, setBrackets] = useState<TaxBracketRow[]>([])
@@ -151,21 +152,18 @@ export function TaxBracketsTab(): JSX.Element {
                 {draftRows.map((row, i) => (
                   <tr key={i}>
                     <td className="py-1">
-                      <input
-                        type="number"
+                      <NumberInput
                         className="w-16 rounded border px-2 py-1"
                         value={row.bac}
-                        onChange={(e) => updateRow(i, { bac: Number(e.target.value) })}
+                        onChange={(v) => updateRow(i, { bac: v ?? 0 })}
                       />
                     </td>
                     <td className="py-1">
-                      <input
-                        type="number"
+                      <NumberInput
+                        allowEmpty
                         className="w-32 rounded border px-2 py-1"
-                        value={row.muc_tran ?? ''}
-                        onChange={(e) =>
-                          updateRow(i, { muc_tran: e.target.value === '' ? null : Number(e.target.value) })
-                        }
+                        value={row.muc_tran ?? null}
+                        onChange={(v) => updateRow(i, { muc_tran: v })}
                       />
                     </td>
                     <td className="py-1">
@@ -176,11 +174,10 @@ export function TaxBracketsTab(): JSX.Element {
                       />
                     </td>
                     <td className="py-1">
-                      <input
-                        type="number"
+                      <NumberInput
                         className="w-28 rounded border px-2 py-1"
                         value={row.tru_nhanh}
-                        onChange={(e) => updateRow(i, { tru_nhanh: Number(e.target.value) })}
+                        onChange={(v) => updateRow(i, { tru_nhanh: v ?? 0 })}
                       />
                     </td>
                     <td className="py-1">
